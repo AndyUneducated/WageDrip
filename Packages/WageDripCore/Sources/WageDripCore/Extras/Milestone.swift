@@ -64,7 +64,7 @@ public struct MilestoneEvaluator: Sendable {
     public func crossingDate(threshold: Decimal, period: Period, after date: Date) -> Date? {
         let factor = converter.display(1)
         guard factor > 0, threshold > 0 else { return nil }
-        let target = threshold / factor
+        let target = (threshold / factor).settled
         guard engine.snapshot(at: date).amount(for: period) < target else { return nil }
 
         let first = DayKey(date, calendar: calendar)
@@ -73,8 +73,9 @@ public struct MilestoneEvaluator: Sendable {
             let dayStart = day.date(in: calendar)
             let before = engine.snapshot(at: dayStart).amount(for: period)
             let wage = engine.dayWage(on: day)
-            if wage > 0, before + wage >= target {
-                let fraction = (target - before) / wage
+            // Separately settled amounts can differ from an exact total in the last kept digit.
+            if wage > 0, before + wage >= target - .settleSlack {
+                let fraction = min(max((target - before) / wage, 0), 1)
                 if let seconds = engine.secondsFromMidnight(forFraction: fraction) {
                     let whole = NSDecimalNumber(decimal: seconds).doubleValue.rounded(.up)
                     if let moment = wallClock(day: day, seconds: Int(whole)), moment > date {

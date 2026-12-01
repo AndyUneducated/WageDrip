@@ -44,16 +44,23 @@ public struct EarningsEngine: Sendable {
 
     /// Unused in hourly mode, where it is 0.
     public var monthlyGross: Decimal {
+        settings.payMode == .hourly ? 0 : (payPerPeriod / Decimal(periodsPerMonthDivisor)).settled
+    }
+
+    /// Pay is kept as "amount per period" and divided only once, at the end of each calculation:
+    /// annual pay over 12 months, monthly pay over 1.
+    private var payPerPeriod: Decimal {
         switch settings.payMode {
         case .annual:
-            let total = settings.annualBase
+            settings.annualBase
                 + (settings.bonusEnabled ? settings.annualBonus : 0)
                 + (settings.stockEnabled ? settings.annualStock : 0)
-            return total / 12
-        case .monthly: return settings.monthlyPay
-        case .hourly: return 0
+        case .monthly: settings.monthlyPay
+        case .hourly: settings.hourlyPay
         }
     }
+
+    private var periodsPerMonthDivisor: Int { settings.payMode == .annual ? 12 : 1 }
 
     private var startSeconds: Int { settings.workStart.secondsFromMidnight }
     private var endSeconds: Int { settings.workEnd.secondsFromMidnight }
@@ -71,16 +78,17 @@ public struct EarningsEngine: Sendable {
         return wage(paidDays: 1, inMonthOf: day)
     }
 
-    /// Pay for `paidDays` paid days in the month of `day`. Multiplies before dividing so that a
-    /// full month comes out to exactly the monthly pay.
-    private func wage(paidDays: Int, inMonthOf day: DayKey) -> Decimal {
+    /// Pay for `paidDays` paid days (whole days plus any part of today) in the month of `day`.
+    /// Everything is multiplied first and divided once, so a full month comes out to exactly the
+    /// monthly pay even when it does not divide by the number of workdays.
+    private func wage(paidDays: Decimal, inMonthOf day: DayKey) -> Decimal {
         guard paidDays > 0 else { return 0 }
         if settings.payMode == .hourly {
-            return settings.hourlyPay * Decimal(shiftSeconds) / 3600 * Decimal(paidDays)
+            return (payPerPeriod * Decimal(shiftSeconds) * paidDays / 3600).settled
         }
         let total = workdays.workdays(inMonthOf: day).count
         guard total > 0 else { return 0 }
-        return monthlyGross * Decimal(paidDays) / Decimal(total)
+        return (payPerPeriod * paidDays / Decimal(periodsPerMonthDivisor * total)).settled
     }
 
     private func paidDayCount(inMonthOf day: DayKey, before limit: DayKey? = nil) -> Int {
@@ -90,10 +98,49 @@ public struct EarningsEngine: Sendable {
         }.count
     }
 
+    /// The year so far, also with a single division. Adding up month totals would not do: annual
+    /// pay that does not divide by 12 makes each month a non-terminating decimal, and twelve of
+    /// them add up a hair short of the annual pay.
+    private func yearWage(through day: DayKey, todayShare: Decimal) -> Decimal {
+        let current = Decimal(paidDayCount(inMonthOf: day, before: day)) + todayShare
+        let earlierMonths = (1..<max(day.month, 1)).map { DayKey(year: day.year, month: $0, day: 1) }
+
+        if settings.payMode == .hourly {
+            let days = earlierMonths.reduce(current) { $0 + Decimal(paidDayCount(inMonthOf: $1)) }
+            return (payPerPeriod * Decimal(shiftSeconds) * days / 3600).settled
+        }
+
+        // Finished months contribute paid/total of a month each; keep their sum as an exact
+        // fraction num/den. Workday counts are at most 23, so this stays small.
+        var num = 0, den = 1
+        for first in earlierMonths {
+            let total = workdays.workdays(inMonthOf: first).count
+            guard total > 0 else { continue }
+            num = num * total + paidDayCount(inMonthOf: first) * den
+            den *= total
+            let g = Self.gcd(num, den)
+            num /= g
+            den /= g
+        }
+        let total = workdays.workdays(inMonthOf: day).count
+        guard total > 0 else {
+            return (payPerPeriod * Decimal(num) / Decimal(periodsPerMonthDivisor * den)).settled
+        }
+        // pay × (num/den + current/total) / divisor
+        return (payPerPeriod * (Decimal(num * total) + current * Decimal(den))
+                / Decimal(periodsPerMonthDivisor * den * total)).settled
+    }
+
+    private static func gcd(_ a: Int, _ b: Int) -> Int {
+        var (a, b) = (abs(a), abs(b))
+        while b != 0 { (a, b) = (b, a % b) }
+        return max(a, 1)
+    }
+
     /// What the month pays in total, after trimming days before the start date.
     public func monthEntitlement(year: Int, month: Int) -> Decimal {
         let first = DayKey(year: year, month: month, day: 1)
-        return wage(paidDays: paidDayCount(inMonthOf: first), inMonthOf: first)
+        return wage(paidDays: Decimal(paidDayCount(inMonthOf: first)), inMonthOf: first)
     }
 
     /// Share of the day's pay earned by `date`, 0...1. Uses wall-clock time so that days with a
@@ -158,14 +205,13 @@ public struct EarningsEngine: Sendable {
         let day = DayKey(date, calendar: calendar)
         let paid = isPaidDay(day)
         let dayTotal = dayWage(on: day)
-        let today = dayTotal * dayFraction(at: date)
-        let month = wage(paidDays: paidDayCount(inMonthOf: day, before: day), inMonthOf: day) + today
-        var year = month
-        if day.month > 1 {
-            for m in 1..<day.month {
-                year += monthEntitlement(year: day.year, month: m)
-            }
-        }
+        let fraction = dayFraction(at: date)
+        let today = paid ? wage(paidDays: fraction, inMonthOf: day) : 0
+        // One division for the whole month so far, rather than finished days plus today added
+        // together, which would fall a hair short of the monthly pay on the last workday.
+        let month = wage(paidDays: Decimal(paidDayCount(inMonthOf: day, before: day)) + (paid ? fraction : 0),
+                         inMonthOf: day)
+        let year = yearWage(through: day, todayShare: paid ? fraction : 0)
         return EarningsSnapshot(
             today: today, month: month, year: year, dayTotal: dayTotal,
             status: status(paid: paid, seconds: wallSeconds(of: date)),

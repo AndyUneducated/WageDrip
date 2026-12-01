@@ -171,6 +171,7 @@ With the hourly wage method, the amount due for each month = that month's workda
 ### 6.7 Precision
 
 - Internally, calculations use `Decimal`.
+- Every running total (today, month, year) is computed with a single division at the end: pay × share of the period ÷ (divisor). `Decimal` keeps 38 significant digits, so a division that never terminates (20000 ÷ 19 workdays, 250000 ÷ 12 months, 35.5 × 8h20m ÷ 3600) is cut a hair short; adding several such parts used to land just below a round total, which the truncating formatter showed one cent short (19,999.99 instead of 20,000.00). The year sums the finished months' shares as an exact integer fraction before dividing. Results are then rounded to 20 decimal places to clear the remaining noise, far below the 8 places ever shown. (Fixed 2026-11-30.)
 - In the app and in the Mac menu bar: the number of decimal places can be set from 0 to 8, default 6 (that is, 4 digits finer than cents).
 - Widgets and Live Activity: fixed at 2 places, because they only update once a minute.
 

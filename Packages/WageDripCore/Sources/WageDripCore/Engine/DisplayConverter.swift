@@ -12,6 +12,6 @@ public struct DisplayConverter: Sendable {
     }
 
     public func display(_ gross: Decimal) -> Decimal {
-        gross * factor
+        (gross * factor).settled
     }
 }
