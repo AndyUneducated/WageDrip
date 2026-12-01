@@ -112,7 +112,7 @@ Toolbar buttons:
 
 ### Live Activity and Dynamic Island
 
-- The current amount is the largest element. "As of" shows when it was last refreshed; the countdown ticks every second.
+- It shows today's amount only, whichever periods the app shows. The amount is the largest element. "As of" shows when it was last refreshed; the countdown ticks every second.
 - With **Show automatically at work** on, it appears by itself at your start time on workdays (with one alert sound) and settles when work ends.
 - The Dynamic Island shows a drop icon and today's amount.
 

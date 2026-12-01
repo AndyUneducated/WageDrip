@@ -1,17 +1,13 @@
 import Foundation
 
-/// What the Live Activity shows. Amounts are pre-formatted because the Live Activity cannot
+/// What the Live Activity shows. The amount is pre-formatted because the Live Activity cannot
 /// compute anything itself between updates.
+///
+/// Only today's amount, on every surface (Lock Screen, Dynamic Island, watch Smart Stack,
+/// CarPlay), whatever periods the app itself shows: a glance should answer "what have I made today".
 public struct LiveState: Codable, Hashable, Sendable {
-    public struct Line: Codable, Hashable, Sendable {
-        public var period: Period
-        public var text: String
-    }
-
-    /// Selected periods in priority order; the first is the most prominent.
-    public var lines: [Line]
-    /// Always today's amount: the Dynamic Island's compact slot has room for one number.
-    public var compactText: String
+    /// Today's amount, formatted in the display currency.
+    public var todayText: String
     /// When these amounts were computed.
     public var asOf: Date
     /// End of work, only while working fixed hours.
@@ -21,13 +17,8 @@ public struct LiveState: Codable, Hashable, Sendable {
 
     public init(at date: Date, settings: Settings, engine: EarningsEngine, converter: DisplayConverter) {
         let snapshot = engine.snapshot(at: date)
-        func text(_ period: Period) -> String {
-            MoneyFormatter.string(converter.display(snapshot.amount(for: period)),
-                                  currency: settings.displayCurrency, fractionDigits: 2)
-        }
-        let periods = (settings.periods.isEmpty ? [.today] : settings.periods).sorted()
-        lines = periods.map { Line(period: $0, text: text($0)) }
-        compactText = text(.today)
+        todayText = MoneyFormatter.string(converter.display(snapshot.today),
+                                          currency: settings.displayCurrency, fractionDigits: 2)
         asOf = date
         let fixedHours = !(settings.flexEnabled && settings.payMode != .hourly)
         countdownEnd = snapshot.status == .working && fixedHours ? snapshot.workEnd : nil

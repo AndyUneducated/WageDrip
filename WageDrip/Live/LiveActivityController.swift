@@ -134,7 +134,7 @@ final class LiveActivityController {
         let contents = starts.map { content(at: $0, settings: settings, engine: engine) }
         var hasher = SHA256()
         for (day, content) in zip(days, contents) {
-            let parts = [day.string, content.state.compactText] + content.state.lines.map { "\($0.period.rawValue)=\($0.text)" }
+            let parts = [day.string, content.state.todayText]
             hasher.update(data: Data(parts.joined(separator: "|").utf8))
         }
         let signature = hasher.finalize().map { String(format: "%02x", $0) }.joined()

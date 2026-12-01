@@ -7,16 +7,12 @@ import Testing
         LiveState(at: date, settings: settings, engine: makeEngine(settings), converter: DisplayConverter(settings: settings, rate: 1))
     }
 
-    @Test func linesFollowSelectedPeriods() {
-        let s = state(cnSettings { $0.periods = [.month, .today] }, at: at(2027, 2, 2, 13, 30))
-        #expect(s.lines == [.init(period: .today, text: "¥1,000.00"), .init(period: .month, text: "¥3,000.00")])
-        #expect(s.asOf == at(2027, 2, 2, 13, 30))
-    }
-
-    @Test func compactIsAlwaysToday() {
-        let s = state(cnSettings { $0.periods = [.month] }, at: at(2027, 2, 2, 13, 30))
-        #expect(s.lines.map(\.period) == [.month])
-        #expect(s.compactText == "¥1,000.00")
+    @Test func showsTodayWhateverPeriodsAreSelected() {
+        for periods: Set<Period> in [[.today], [.month], [.month, .year], [.today, .month, .year]] {
+            let s = state(cnSettings { $0.periods = periods }, at: at(2027, 2, 2, 13, 30))
+            #expect(s.todayText == "¥1,000.00")
+            #expect(s.asOf == at(2027, 2, 2, 13, 30))
+        }
     }
 
     @Test func countdownOnlyFixedWorking() {
@@ -27,7 +23,7 @@ import Testing
     @Test func finalAfterWorkEnd() {
         let s = state(cnSettings(), at: at(2027, 2, 2, 18, 0))
         #expect(s.isFinal); #expect(s.countdownEnd == nil)
-        #expect(s.lines.first?.text == "¥2,000.00")
+        #expect(s.todayText == "¥2,000.00")
         #expect(!state(cnSettings(), at: at(2027, 2, 2, 17, 59)).isFinal)
     }
 

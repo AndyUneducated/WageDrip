@@ -227,9 +227,9 @@ How reaching a milestone is determined (the designer's decision): the comparison
 
 Which periods are shown (today / this month / this year) is determined by one global setting, with at least one selected. How each surface follows it (the designer's decision):
 
-- **Multi-line surfaces** (main screen, the mini receipt that pops up from the menu bar, medium widget, the Live Activity Lock Screen card and the expanded Dynamic Island): show all selected periods, one line per period.
+- **Multi-line surfaces** (main screen, the mini receipt that pops up from the menu bar, medium widget, the watch app): show all selected periods, one line per period.
 - **Single-value surfaces** (small Home Screen widget, the three kinds of Lock Screen widget): each widget instance has its own "period" parameter, chosen in the system's widget editing UI, defaulting to today. This lets the user place a "today" widget and a "this month" widget side by side.
-- **Surfaces fixed to today**: the Mac menu bar title and the compact Dynamic Island. They only have room for one number and do not change with the setting.
+- **Surfaces fixed to today**: the Mac menu bar title and every Live Activity layout (Lock Screen card, Dynamic Island, watch Smart Stack, CarPlay). They do not change with the setting: a glance should answer "what have I made today". (Until 0.2.1 the Lock Screen card and expanded Dynamic Island listed all selected periods; changed 2026-12-01 at the owner's request.)
 
 | Surface | How it updates | Content |
 |---|---|---|
@@ -238,8 +238,9 @@ Which periods are shown (today / this month / this year) is determined by one gl
 | Medium Home Screen widget | Pre-scheduled timeline, one entry per minute | Amounts for the selected periods, equivalents |
 | Small Home Screen widget | Same as above | Amount for the configured period |
 | Lock Screen widgets (rectangular, inline, circular) | Same as above | Amount for the configured period |
-| Live Activity: Lock Screen card | Updated when the app gets a chance | Amounts for the selected periods, as-of time, countdown |
-| Live Activity: Dynamic Island | Same as above | Compact: today's amount; expanded: same as the Lock Screen card |
+| Live Activity: Lock Screen card | Updated when the app gets a chance | Today's amount, as-of time, countdown |
+| Live Activity: Dynamic Island | Same as above | Compact: drop icon and today's amount; expanded: same as the Lock Screen card |
+| Live Activity: watch Smart Stack and CarPlay | Same as above | Drop icon, today's amount, countdown (or as-of time) |
 
 ### 10.1 Widget timeline
 

@@ -4,8 +4,8 @@ import SwiftUI
 import WidgetKit
 import WageDripCore
 
-/// Lock Screen card and Dynamic Island. The current amount is the biggest, first thing on it;
-/// the "as of" time and the countdown are secondary. No progress bar.
+/// Lock Screen card, Dynamic Island, watch Smart Stack and CarPlay. Every layout shows today's
+/// amount only, with the "as of" time and the countdown as secondary text. No progress bar.
 struct WageLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WageActivityAttributes.self) { context in
@@ -19,7 +19,7 @@ struct WageLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: "drop.fill")
             } compactTrailing: {
-                Text(verbatim: context.state.compactText)
+                Text(verbatim: context.state.todayText)
                     .font(.system(.footnote, design: .monospaced, weight: .medium))
                     .minimumScaleFactor(0.7)
             } minimal: {
@@ -63,7 +63,7 @@ private struct WatchCard: View {
             Image(systemName: "drop.fill")
                 .font(.title3)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: state.compactText)
+                Text(verbatim: state.todayText)
                     .font(.system(.title3, design: .monospaced, weight: .medium))
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
@@ -108,51 +108,35 @@ private struct LiveCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if let first = state.lines.first {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(state.isFinal && first.period == .today ? LocalizedStringKey("今日已结清") : first.period.headlineLabel)
-                    Spacer()
-                    HStack(spacing: 4) {
-                        Text("截至")
-                        Text(state.asOf, style: .time)
-                    }
-                }
-                .font(.system(.caption, design: .monospaced))
-                .foregroundStyle(secondary)
-
-                HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: first.text)
-                        .font(.system(size: 34, weight: .medium, design: .monospaced))
-                        .foregroundStyle(isStale ? secondary : ink)
-                        .minimumScaleFactor(0.5)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    if let end = state.countdownEnd, end > state.asOf {
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text("距下班")
-                            Text(timerInterval: state.asOf...end, countsDown: true)
-                                .monospacedDigit()
-                                .multilineTextAlignment(.trailing)
-                                .frame(maxWidth: 80, alignment: .trailing)
-                        }
-                        .font(.system(.caption, design: .monospaced))
-                        .foregroundStyle(secondary)
-                    }
+            HStack(alignment: .firstTextBaseline) {
+                Text(state.isFinal ? LocalizedStringKey("今日已结清") : Period.today.headlineLabel)
+                Spacer()
+                HStack(spacing: 4) {
+                    Text("截至")
+                    Text(state.asOf, style: .time)
                 }
             }
-            if state.lines.count > 1 {
-                HStack(spacing: 14) {
-                    ForEach(state.lines.dropFirst(), id: \.period) { line in
-                        HStack(spacing: 4) {
-                            Text(line.period.label).foregroundStyle(secondary)
-                            Text(verbatim: line.text).foregroundStyle(ink)
-                        }
-                        .lineLimit(1)
+            .font(.system(.caption, design: .monospaced))
+            .foregroundStyle(secondary)
+
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: state.todayText)
+                    .font(.system(size: 34, weight: .medium, design: .monospaced))
+                    .foregroundStyle(isStale ? secondary : ink)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+                Spacer(minLength: 8)
+                if let end = state.countdownEnd, end > state.asOf {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("距下班")
+                        Text(timerInterval: state.asOf...end, countsDown: true)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 80, alignment: .trailing)
                     }
-                    Spacer(minLength: 0)
+                    .font(.system(.caption, design: .monospaced))
+                    .foregroundStyle(secondary)
                 }
-                .font(.system(.caption, design: .monospaced))
-                .minimumScaleFactor(0.7)
             }
         }
     }
