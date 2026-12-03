@@ -88,3 +88,23 @@ import Testing
         #expect(s.rateToDisplay(from: "EUR", payToDisplayRate: 7) == 1)
     }
 }
+
+@Suite struct EquivalentCountTextTests {
+    func text(_ count: String) -> String {
+        ReceiptModel.EquivalentLine(item: Equivalent(customName: "x", price: 1, currency: "USD"),
+                                    count: Decimal(string: count)!).countText
+    }
+
+    @Test func belowTenKeepsTwoDecimals() {
+        #expect(text("0.18841") == "0.18")  // $357.81 of a $1,899 phone: used to read "0.1"
+        #expect(text("0.009") == "0.00")
+        #expect(text("3.479") == "3.47")
+        #expect(text("9.999") == "9.99")
+    }
+
+    @Test func tenAndAboveKeepOne() {
+        #expect(text("10") == "10.0")
+        #expect(text("71.58") == "71.5")
+        #expect(text("1234.56") == "1,234.5")
+    }
+}

@@ -11,6 +11,14 @@ public struct ReceiptModel: Equatable, Sendable {
     public struct EquivalentLine: Equatable, Sendable {
         public var item: Equivalent
         public var count: Decimal
+
+        /// The count as shown: "0.18", "3.47", "71.5". Below 10 it keeps two decimals, so a
+        /// pricey item still shows progress instead of sitting at "0.1" for most of the day.
+        /// Truncated, never rounded up: the receipt must not claim an item before it is earned.
+        public var countText: String {
+            let parts = MoneyFormatter.parts(count, fractionDigits: count < 10 ? 2 : 1)
+            return parts.integer + "." + parts.fraction
+        }
     }
 
     public var status: WorkStatus

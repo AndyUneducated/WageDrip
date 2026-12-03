@@ -54,10 +54,7 @@ struct AmountProvider: AppIntentTimelineProvider {
             let model = ReceiptModel(at: date, settings: settings, engine: engine, converter: converter, payToDisplayRate: rate)
             let snapshot = engine.snapshot(at: date)
             let amounts = Dictionary(uniqueKeysWithValues: Period.allCases.map { ($0, converter.display(snapshot.amount(for: $0))) })
-            let equivalent = model.equivalent.map { line in
-                let parts = MoneyFormatter.parts(line.count, fractionDigits: 1)
-                return "\(line.item.displayName) × \(parts.integer).\(parts.fraction)"
-            }
+            let equivalent = model.equivalent.map { "\($0.item.displayName) × \($0.countText)" }
             return AmountEntry(date: date, period: configuration.period.period, amounts: amounts,
                                selected: [model.headline.period] + model.otherLines.map(\.period),
                                currency: settings.displayCurrency, equivalent: equivalent)

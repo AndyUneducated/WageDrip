@@ -110,8 +110,7 @@ struct ReceiptContent: View {
                         Text("折合")
                         Text(verbatim: equivalent.item.displayName)
                         Spacer(minLength: 12)
-                        Text(verbatim: "× " + MoneyFormatter.parts(equivalent.count, fractionDigits: 1).integer
-                             + "." + MoneyFormatter.parts(equivalent.count, fractionDigits: 1).fraction)
+                        Text(verbatim: "× " + equivalent.countText)
                     }
                     .font(ReceiptTheme.font(.callout))
                     .foregroundStyle(ReceiptTheme.ink)
