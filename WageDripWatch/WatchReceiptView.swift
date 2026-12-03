@@ -33,11 +33,11 @@ private struct WatchReceiptContent: View {
             Text(model.status.label)
                 .font(ReceiptTheme.font(.caption2))
                 .foregroundStyle(ReceiptTheme.inkSecondary)
-            Text(model.headline.period.headlineLabel)
+            HeadlineCaption(period: model.headline.period, currency: settings.displayCurrency)
                 .font(ReceiptTheme.font(.footnote))
                 .foregroundStyle(ReceiptTheme.inkSecondary)
-            WatchAmountText(amount: model.headline.amount, currency: settings.displayCurrency,
-                            fractionDigits: settings.fractionDigits)
+            HeadlineAmount(amount: model.headline.amount, currency: settings.displayCurrency,
+                           fractionDigits: settings.fractionDigits, integerSize: 36, fractionSize: 15)
 
             if !model.otherLines.isEmpty {
                 DashedDivider()
@@ -81,33 +81,4 @@ private struct WatchReceiptContent: View {
     }
 }
 
-/// The amount to two decimals in large type, with the finer decimals on their own line below:
-/// a watch is too narrow to carry them alongside.
-private struct WatchAmountText: View {
-    let amount: Decimal
-    let currency: String
-    let fractionDigits: Int
 
-    var body: some View {
-        let parts = MoneyFormatter.parts(amount, fractionDigits: fractionDigits)
-        let coarse = String(parts.fraction.prefix(2))
-        let fine = String(parts.fraction.dropFirst(2))
-        let major = MoneyFormatter.symbol(for: currency) + parts.integer + (coarse.isEmpty ? "" : "." + coarse)
-
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: major)
-                .font(ReceiptTheme.font(size: 30, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .foregroundStyle(ReceiptTheme.ink)
-            if !fine.isEmpty {
-                Text(verbatim: fine)
-                    .font(ReceiptTheme.font(size: 15))
-                    .foregroundStyle(ReceiptTheme.inkSecondary)
-            }
-        }
-        .monospacedDigit()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: MoneyFormatter.string(amount, currency: currency, fractionDigits: 2)))
-    }
-}

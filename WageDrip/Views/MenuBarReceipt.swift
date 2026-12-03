@@ -7,7 +7,10 @@ import WageDripCore
 /// self-updating view inside it never refreshes; the title has to change as observed state.
 @Observable @MainActor
 final class MenuBarTicker {
+    /// Plain text of the title, for accessibility.
     private(set) var title = ""
+    /// The title drawn as an image: menu bar text cannot mix sizes, an image can.
+    private(set) var image: NSImage?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private weak var store: SettingsStore?
 
@@ -26,20 +29,50 @@ final class MenuBarTicker {
         guard let store else { return }
         let amount = store.converter.display(store.engine.snapshot(at: Date()).today)
         // Two decimals: finer digits would make the title jitter and crowd the menu bar.
-        title = MoneyFormatter.string(amount, currency: store.settings.displayCurrency,
-                                      fractionDigits: min(store.settings.fractionDigits, 2))
+        let digits = min(store.settings.fractionDigits, 2)
+        let text = MoneyFormatter.string(amount, currency: store.settings.displayCurrency, fractionDigits: digits)
+        guard text != title || image == nil else { return }
+        title = text
+        image = Self.render(MoneyFormatter.parts(amount, fractionDigits: digits))
+    }
+
+    /// Large integer, small decimals on the same baseline, like the receipt's headline. Drawn as
+    /// a template image so the menu bar tints it for light and dark.
+    private static func render(_ parts: (integer: String, fraction: String)) -> NSImage? {
+        var text = Text(verbatim: parts.integer).font(.system(size: 15, weight: .semibold))
+        if !parts.fraction.isEmpty {
+            text = text + Text(verbatim: "." + parts.fraction).font(.system(size: 11, weight: .medium))
+        }
+        // The drop goes into the same image: the menu bar label shows only one image.
+        let content = HStack(alignment: .center, spacing: 4) {
+            Image(systemName: "drop.fill").font(.system(size: 13))
+            text.monospacedDigit()
+        }
+        .foregroundStyle(.black)
+        .fixedSize()
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        let image = renderer.nsImage
+        image?.isTemplate = true
+        return image
     }
 }
 
-/// Menu bar title: a drop and today's amount, ticking every second.
+/// Menu bar title: a drop and today's amount, ticking every second. No currency symbol, to match
+/// the receipt's headline; the mini receipt below names the currency.
 struct MenuBarLabel: View {
     let ticker: MenuBarTicker
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "drop.fill")
-            Text(verbatim: ticker.title)
-                .monospacedDigit()
+        if let image = ticker.image {
+            Image(nsImage: image)
+                .accessibilityLabel(Text(verbatim: ticker.title))
+        } else {
+            HStack(spacing: 4) {
+                Image(systemName: "drop.fill")
+                Text(verbatim: ticker.title)
+                    .monospacedDigit()
+            }
         }
     }
 }

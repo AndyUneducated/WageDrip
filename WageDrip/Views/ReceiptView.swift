@@ -89,11 +89,11 @@ struct ReceiptContent: View {
                 DashedDivider()
             }
 
-            Text(model.headline.period.headlineLabel)
+            HeadlineCaption(period: model.headline.period, currency: settings.displayCurrency)
                 .font(ReceiptTheme.font(.footnote))
                 .foregroundStyle(ReceiptTheme.inkSecondary)
-            RollingAmountText(amount: model.headline.amount, currency: settings.displayCurrency,
-                              fractionDigits: settings.fractionDigits)
+            HeadlineAmount(amount: model.headline.amount, currency: settings.displayCurrency,
+                           fractionDigits: settings.fractionDigits)
 
             if !model.otherLines.isEmpty {
                 DashedDivider()
