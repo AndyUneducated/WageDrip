@@ -39,9 +39,9 @@ final class MenuBarTicker {
     /// Large integer, small decimals on the same baseline, like the receipt's headline. Drawn as
     /// a template image so the menu bar tints it for light and dark.
     private static func render(_ parts: (integer: String, fraction: String)) -> NSImage? {
-        var text = Text(verbatim: parts.integer).font(.system(size: 15, weight: .semibold))
+        var text = Text(verbatim: parts.integer).font(.system(size: 15))
         if !parts.fraction.isEmpty {
-            text = text + Text(verbatim: "." + parts.fraction).font(.system(size: 11, weight: .medium))
+            text = text + Text(verbatim: "." + parts.fraction).font(.system(size: 11))
         }
         // The drop goes into the same image: the menu bar label shows only one image.
         let content = HStack(alignment: .center, spacing: 4) {
