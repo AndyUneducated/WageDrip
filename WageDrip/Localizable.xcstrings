@@ -1556,12 +1556,32 @@
         }
       }
     },
-    "默认价格只是粗略参考，按你身边的物价改。左滑可删除。": {
+    "默认价格只是粗略参考，按你身边的物价改。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Default prices are rough references. Change them to match prices near you. Swipe left to delete."
+            "value": "Default prices are rough references. Change them to match prices near you."
+          }
+        }
+      }
+    },
+    "左滑可删除。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Swipe left to delete."
+          }
+        }
+      }
+    },
+    "点 − 或右键可删除。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Click − or right-click to delete."
           }
         }
       }

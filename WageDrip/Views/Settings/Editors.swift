@@ -52,7 +52,9 @@ struct EquivalentsEditor: View {
             }
             Section {
                 ForEach($store.settings.equivalents) { $item in
-                    ItemRow(name: nameBinding($item.customName, key: item.nameKey), amount: $item.price, currency: $item.currency)
+                    ItemRow(name: nameBinding($item.customName, key: item.nameKey), amount: $item.price, currency: $item.currency) {
+                        store.settings.equivalents.removeAll { $0.id == item.id }
+                    }
                 }
                 .onDelete { store.settings.equivalents.remove(atOffsets: $0) }
                 Button("添加一项") {
@@ -62,7 +64,7 @@ struct EquivalentsEditor: View {
             } header: {
                 Text("物品与单价")
             } footer: {
-                Text("默认价格只是粗略参考，按你身边的物价改。左滑可删除。")
+                Text("默认价格只是粗略参考，按你身边的物价改。") + Text(deleteHint)
             }
         }
         .formStyle(.grouped)
@@ -104,7 +106,9 @@ struct MilestonesEditor: View {
                 Section {
                     ForEach($store.settings.milestones) { $item in
                         if item.period == period {
-                            ItemRow(name: nameBinding($item.customName, key: item.nameKey), amount: $item.amount, currency: $item.currency)
+                            ItemRow(name: nameBinding($item.customName, key: item.nameKey), amount: $item.amount, currency: $item.currency) {
+                                store.settings.milestones.removeAll { $0.id == item.id }
+                            }
                         }
                     }
                     .onDelete { store.settings.milestones.remove(atOffsets: $0) }
@@ -119,7 +123,7 @@ struct MilestonesEditor: View {
             Section {
                 EmptyView()
             } footer: {
-                Text("里程碑按小票上显示的金额判定：开了税后显示就按税后算。")
+                Text("里程碑按小票上显示的金额判定：开了税后显示就按税后算。") + Text(deleteHint)
             }
         }
         .formStyle(.grouped)
@@ -135,10 +139,21 @@ private func nameBinding(_ custom: Binding<String?>, key: String?) -> Binding<St
     )
 }
 
+/// How to delete a row on this platform. macOS forms have no swipe, so rows there get a button.
+private var deleteHint: LocalizedStringKey {
+    #if os(macOS)
+    "点 − 或右键可删除。"
+    #else
+    "左滑可删除。"
+    #endif
+}
+
 private struct ItemRow: View {
     @Binding var name: String
     @Binding var amount: Decimal
     @Binding var currency: String
+    /// Swipe-to-delete covers iOS; this backs the button and context menu on macOS.
+    var onDelete: () -> Void
 
     var body: some View {
         HStack {
@@ -150,7 +165,20 @@ private struct ItemRow: View {
             }
             .labelsHidden()
             .fixedSize()
+            #if os(macOS)
+            Button(action: onDelete) {
+                Label("删除", systemImage: "minus.circle").labelStyle(.iconOnly)
+            }
+            .buttonStyle(.borderless)
+            .foregroundStyle(.secondary)
+            .help("删除")
+            #endif
         }
+        #if os(macOS)
+        .contextMenu {
+            Button("删除", role: .destructive, action: onDelete)
+        }
+        #endif
     }
 }
 
