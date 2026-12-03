@@ -4,6 +4,8 @@ import WageDripCore
 struct SettingsView: View {
     @Environment(SettingsStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    /// Off in the Mac Settings window, which has its own close button.
+    var showsDoneButton = true
     @State private var versionTaps = 0
 
     var body: some View {
@@ -116,8 +118,10 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                if showsDoneButton {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("完成") { dismiss() }
+                    }
                 }
             }
         }

@@ -64,6 +64,12 @@ struct WageDripApp: App {
             MenuBarLabel(ticker: ticker)
         }
         .menuBarExtraStyle(.window)
+
+        // The standard app-menu Settings item, so ⌘, opens settings as Mac apps are expected to.
+        SwiftUI.Settings {
+            SettingsView(showsDoneButton: false)
+                .environment(store)
+        }
         #endif
     }
 }

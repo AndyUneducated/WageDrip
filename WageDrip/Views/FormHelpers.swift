@@ -39,6 +39,18 @@ struct AmountField: View {
                 #endif
                 .labelsHidden()
                 .focused($focused)
+                #if os(iOS)
+                .toolbar {
+                    // The decimal pad has no return key, so give it a way to close. Only the
+                    // focused field adds the button; otherwise every field on the page would.
+                    ToolbarItemGroup(placement: .keyboard) {
+                        if focused {
+                            Spacer()
+                            Button("完成") { focused = false }
+                        }
+                    }
+                }
+                #endif
             if !suffix.isEmpty {
                 Text(verbatim: suffix).foregroundStyle(.secondary)
             }
