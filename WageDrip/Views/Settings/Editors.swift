@@ -142,7 +142,7 @@ private func nameBinding(_ custom: Binding<String?>, key: String?) -> Binding<St
 /// How to delete a row on this platform. macOS forms have no swipe, so rows there get a button.
 private var deleteHint: LocalizedStringKey {
     #if os(macOS)
-    "点 − 或右键可删除。"
+    "点 − 可删除。"
     #else
     "左滑可删除。"
     #endif
@@ -152,7 +152,7 @@ private struct ItemRow: View {
     @Binding var name: String
     @Binding var amount: Decimal
     @Binding var currency: String
-    /// Swipe-to-delete covers iOS; this backs the button and context menu on macOS.
+    /// Swipe-to-delete covers iOS; this backs the delete button on macOS.
     var onDelete: () -> Void
 
     var body: some View {
@@ -174,11 +174,6 @@ private struct ItemRow: View {
             .help("删除")
             #endif
         }
-        #if os(macOS)
-        .contextMenu {
-            Button("删除", role: .destructive, action: onDelete)
-        }
-        #endif
     }
 }
 

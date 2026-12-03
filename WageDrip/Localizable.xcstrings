@@ -1576,12 +1576,12 @@
         }
       }
     },
-    "点 − 或右键可删除。": {
+    "点 − 可删除。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": " Click − or right-click to delete."
+            "value": " Click − to delete."
           }
         }
       }
