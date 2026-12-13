@@ -48,24 +48,30 @@ final class LiveActivityController {
     }
 
     /// Brings everything up to date. Safe from the background: it only updates and ends.
-    func refresh() async {
-        // Several triggers can fire together (leaving the foreground, a settings change).
-        if let last = lastRefresh, Date().timeIntervalSince(last) < 1 { return }
+    /// - Parameter force: skip the throttle. A settings change must never be dropped because some
+    ///   other trigger refreshed a moment earlier with the old settings.
+    func refresh(force: Bool = false) async {
+        // Several triggers can fire together (leaving the foreground, a background launch).
+        if !force, let last = lastRefresh, Date().timeIntervalSince(last) < 1 { return }
         lastRefresh = Date()
         let settings = AppGroup.loadSettings()
         let engine = AppGroup.makeEngine(settings: settings)
         let now = Date()
         let today = DayKey(now, calendar: .current)
         let content = content(at: now, settings: settings, engine: engine)
-        guard await Self.apply(content, today: today) else { return }
-        Diagnostics.record(content.state.isFinal ? "live end" : "live update")
+        // Today can stop being a paid day while the activity is showing: the owner marks it as a
+        // rest day, or moves the start date. Nothing will accrue, so take the activity down.
+        let paidToday = engine.isPaidDay(today)
+        guard await Self.apply(content, today: today, paidToday: paidToday) else { return }
+        Diagnostics.record(content.state.isFinal || !paidToday ? "live end" : "live update")
     }
 
     /// - Returns: false if there was nothing showing.
-    nonisolated private static func apply(_ content: ActivityContent<LiveState>, today: DayKey) async -> Bool {
+    nonisolated private static func apply(_ content: ActivityContent<LiveState>, today: DayKey,
+                                          paidToday: Bool) async -> Bool {
         let live = WageActivity.activities.filter { $0.activityState == .active || $0.activityState == .stale }
         for activity in live {
-            if activity.attributes.day != today {
+            if activity.attributes.day != today || !paidToday {
                 await activity.end(nil, dismissalPolicy: .immediate)
             } else if content.state.isFinal {
                 await activity.end(content, dismissalPolicy: .default)
@@ -181,7 +187,7 @@ final class LiveActivityController {
 
     /// Settings changed: refresh what is showing and redo the schedule, whose amounts depend on pay.
     func settingsChanged() async {
-        await refresh()
+        await refresh(force: true)
         await serialized {
             let settings = AppGroup.loadSettings()
             if settings.autoStartLiveActivity {
