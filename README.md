@@ -269,7 +269,7 @@ flowchart LR
 
 | Layer | Responsibility | Tested by |
 |---|---|---|
-| `WageDripCore` | Every rule and number: calendars, wage, curves, totals, conversion, schedules | 90 unit tests (Swift Testing) |
+| `WageDripCore` | Every rule and number: calendars, wage, curves, totals, conversion, schedules | 102 unit tests (Swift Testing) |
 | `Shared` | App Group access, receipt theme, localized names, diagnostics log | Used by both targets |
 | `WageDrip` | Screens, settings store, Live Activity control, notifications, data refresh | Simulator and device checks |
 | `WageDripWidgets` | Widget and Live Activity views, widget configuration intent | Simulator and device checks |
