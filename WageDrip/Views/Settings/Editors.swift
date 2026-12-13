@@ -104,14 +104,18 @@ struct MilestonesEditor: View {
             }
             ForEach(Period.allCases, id: \.self) { period in
                 Section {
-                    ForEach($store.settings.milestones) { $item in
-                        if item.period == period {
-                            ItemRow(name: nameBinding($item.customName, key: item.nameKey), amount: $item.amount, currency: $item.currency) {
-                                store.settings.milestones.removeAll { $0.id == item.id }
-                            }
+                    // Only this period's rows, so a swipe's row offsets can be mapped back to the
+                    // right milestones; offsets into the unfiltered list would delete others.
+                    let rows = $store.settings.milestones.filter { $0.wrappedValue.period == period }
+                    ForEach(rows) { $item in
+                        ItemRow(name: nameBinding($item.customName, key: item.nameKey), amount: $item.amount, currency: $item.currency) {
+                            store.settings.milestones.removeAll { $0.id == item.id }
                         }
                     }
-                    .onDelete { store.settings.milestones.remove(atOffsets: $0) }
+                    .onDelete { offsets in
+                        let ids = Set(offsets.map { rows[$0].wrappedValue.id })
+                        store.settings.milestones.removeAll { ids.contains($0.id) }
+                    }
                     Button("添加一项") {
                         store.settings.milestones.append(Milestone(customName: String(localized: "新项目"), amount: 100,
                                                                    currency: store.settings.displayCurrency, period: period))

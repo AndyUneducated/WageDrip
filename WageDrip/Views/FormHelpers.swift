@@ -57,9 +57,16 @@ struct AmountField: View {
         }
     }
 
-    static func parse(_ text: String) -> Decimal {
-        let cleaned = text.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "，", with: "")
-            .trimmingCharacters(in: .whitespaces)
+    /// - Parameter decimalSeparator: the device's. Where it is a comma (much of Europe), the
+    ///   decimal pad types a comma, so "3,5" must read as 3.5 rather than 35.
+    static func parse(_ text: String, decimalSeparator: String? = Locale.current.decimalSeparator) -> Decimal {
+        var cleaned = text.replacingOccurrences(of: "，", with: ",").trimmingCharacters(in: .whitespaces)
+        if decimalSeparator == ",", cleaned.contains(",") {
+            // Any dots are then thousands separators: "1.234,5".
+            cleaned = cleaned.replacingOccurrences(of: ".", with: "").replacingOccurrences(of: ",", with: ".")
+        } else {
+            cleaned = cleaned.replacingOccurrences(of: ",", with: "")
+        }
         return max(Decimal(string: cleaned, locale: Locale(identifier: "en_US_POSIX")) ?? 0, 0)
     }
 
