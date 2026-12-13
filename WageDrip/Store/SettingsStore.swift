@@ -87,8 +87,11 @@ final class SettingsStore {
     func refreshRate() async {
         let fresh = await rates.rate(for: stored)
         if fresh != rate {
+            let amountsChanged = fresh.rate != rate.rate
             rate = fresh
             WidgetCenter.shared.reloadAllTimelines()
+            // Milestone times, the Live Activity and the watch all use the rate too.
+            if amountsChanged, stored.onboardingDone { scheduleFollowUps() }
         }
     }
 }

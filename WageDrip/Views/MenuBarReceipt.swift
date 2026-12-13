@@ -13,6 +13,11 @@ final class MenuBarTicker {
     private(set) var image: NSImage?
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private weak var store: SettingsStore?
+    /// The menu bar item runs for weeks without a window ever becoming active, so the daily
+    /// exchange rate, holiday data and the week of scheduled milestone alerts are renewed from
+    /// here as well.
+    @ObservationIgnored private var lastUpkeep = Date()
+    private static let upkeepInterval: TimeInterval = 3600
 
     func start(store: SettingsStore) {
         self.store = store
@@ -27,6 +32,10 @@ final class MenuBarTicker {
 
     private func tick() {
         guard let store else { return }
+        if Date().timeIntervalSince(lastUpkeep) >= Self.upkeepInterval {
+            lastUpkeep = Date()
+            Task { await store.appBecameActive() }
+        }
         let amount = store.converter.display(store.engine.snapshot(at: Date()).today)
         // Two decimals: finer digits would make the title jitter and crowd the menu bar.
         let digits = min(store.settings.fractionDigits, 2)

@@ -28,7 +28,9 @@ enum AppGroup {
         defaults.set(settings.encoded(), forKey: settingsKey)
     }
 
-    static func makeEngine(settings: Settings, calendar: Calendar = .current) -> EarningsEngine {
+    /// The default calendar follows the device: engines are cached for as long as settings stay
+    /// the same, and a fixed copy would keep the old time zone after the owner travels.
+    static func makeEngine(settings: Settings, calendar: Calendar = .autoupdatingCurrent) -> EarningsEngine {
         // China's calendar may have newer year files downloaded since the app was built.
         let provider: HolidayProvider = settings.holidayCalendar == .cn
             ? CNHolidays.cached(storage: defaults) : makeHolidayProvider(settings.holidayCalendar)
