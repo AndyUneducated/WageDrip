@@ -13,9 +13,28 @@ public struct USFederalHolidays: HolidayProvider {
 
     public func status(for day: DayKey) -> HolidayStatus? {
         // New Year's Day of the following year can be observed on Dec 31 of this one.
-        let days = Self.observedDays(year: day.year) + Self.observedDays(year: day.year + 1)
-        return days.contains(day) ? .holiday : nil
+        let observed = Self.cache.days(year: day.year).contains(day)
+            || Self.cache.days(year: day.year + 1).contains(day)
+        return observed ? .holiday : nil
     }
+
+    /// A year's observed days, worked out once. The receipt asks about several hundred days for
+    /// every frame it draws, and computing the rules each time cost milliseconds per frame.
+    private final class Cache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var years: [Int: Set<DayKey>] = [:]
+
+        func days(year: Int) -> Set<DayKey> {
+            lock.lock()
+            defer { lock.unlock() }
+            if let known = years[year] { return known }
+            let computed = Set(USFederalHolidays.observedDays(year: year))
+            years[year] = computed
+            return computed
+        }
+    }
+
+    private static let cache = Cache()
 
     static func observedDays(year: Int) -> [DayKey] {
         let fixed = [(1, 1), (6, 19), (7, 4), (11, 11), (12, 25)].map { observed(DayKey(year: year, month: $0.0, day: $0.1)) }

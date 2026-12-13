@@ -22,6 +22,20 @@ import Testing
         #expect(Set(USFederalHolidays.observedDays(year: 2026)).count == 11)
         #expect(isHoliday(11, 26, 2026)); #expect(isHoliday(7, 3, 2026)); #expect(isHoliday(5, 25, 2026))
     }
+
+    /// `status` answers from a per-year cache; it must agree with the rules for every single day,
+    /// including New Year's Day 2028, a Saturday, observed on the last day of 2027.
+    @Test func cachedStatusMatchesTheRules() {
+        for year in 2026...2028 {
+            let expected = Set(USFederalHolidays.observedDays(year: year) + USFederalHolidays.observedDays(year: year + 1))
+            var d = day(year, 1, 1)
+            while d.year == year {
+                #expect((h.status(for: d) == .holiday) == expected.contains(d), "\(d.string)")
+                d = d.adding(days: 1, calendar: losAngeles)
+            }
+        }
+        #expect(isHoliday(12, 31, 2027))
+    }
 }
 
 @Suite struct CNHolidaysTests {
