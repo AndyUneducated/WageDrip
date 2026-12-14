@@ -145,7 +145,7 @@ Toolbar buttons:
 
 - The menu bar title is today's amount, ticking every second.
 - Click it for a mini receipt, with buttons to open the main window or quit.
-- The app stays out of the Dock. Its Dock icon and menus appear only while the main window or Settings is open; launching the app again also opens the main window.
+- The app stays out of the Dock. Its Dock icon and menus appear only while the main window or Settings is open; launching the app again also opens the main window. There is one main window: opening it again brings the existing one forward.
 
 ### Milestone alerts
 

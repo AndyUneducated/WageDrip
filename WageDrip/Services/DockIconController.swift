@@ -7,6 +7,7 @@ import AppKit
 /// The app launches as an agent (`LSUIElement` in Info.plist), so no icon flashes in the Dock on
 /// the way up. While a window is open the app is a regular one, with its Dock icon, its menus and
 /// a place in the ⌘Tab switcher.
+@MainActor
 final class DockIconController: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let center = NotificationCenter.default
@@ -19,21 +20,60 @@ final class DockIconController: NSObject, NSApplicationDelegate {
             center.addObserver(self, selector: #selector(windowsChanged), name: name, object: nil)
         }
         center.addObserver(self, selector: #selector(windowWillClose), name: NSWindow.willCloseNotification, object: nil)
-        center.addObserver(self, selector: #selector(windowsChanged),
+        center.addObserver(self, selector: #selector(appDidUnhide),
                            name: NSApplication.didUnhideNotification, object: nil)
+        // The onboarding window may already be up, shown before these observers existed.
+        sync(closing: nil)
+        DispatchQueue.main.async { self.sync(closing: nil) }
     }
 
-    /// Launching the app again while it is running: with no Dock icon to click, that is how
-    /// someone looks for the window, so open it.
+    /// Launching the app again while it is running, or clicking its Dock icon. With no Dock icon
+    /// most of the time, launching it again is how someone looks for the window, so show it.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // With a window on screen or in the Dock, AppKit's own handling is right.
         guard !Self.hasAppWindow(in: sender, except: nil) else { return true }
-        NotificationCenter.default.post(name: Self.openMainWindow, object: nil)
+        NotificationCenter.default.post(name: Self.showMainWindowRequest, object: nil)
         return false
     }
 
     /// Posted to ask for the main window. Only a view can open a SwiftUI window, so the menu
-    /// bar label, which is always alive, listens for this.
-    static let openMainWindow = Notification.Name("WageDripOpenMainWindow")
+    /// bar label, which is always alive, listens for this and calls `showMainWindow`.
+    static let showMainWindowRequest = Notification.Name("WageDripShowMainWindow")
+
+    /// Brings the main window forward, wherever it is (behind other apps, minimized, or hidden
+    /// with the app), and calls `open` only if there is none: `openWindow` on a window group
+    /// would add a second receipt next to the first.
+    static func showMainWindow(orOpen open: @escaping @MainActor () -> Void) {
+        let app = NSApplication.shared
+        guard app.isHidden else {
+            presentMainWindow(orOpen: open)
+            return
+        }
+        // Windows hidden with the app only count as open again once it has been unhidden.
+        pendingOpen = open
+        app.unhide(nil)
+    }
+
+    private static var pendingOpen: (@MainActor () -> Void)?
+
+    private static func presentMainWindow(orOpen open: @MainActor () -> Void) {
+        let app = NSApplication.shared
+        if let window = app.windows.first(where: { isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            open()
+        }
+        app.activate(ignoringOtherApps: true)
+    }
+
+    @objc private func appDidUnhide(_ notification: Notification) {
+        sync(closing: nil)
+        if let open = Self.pendingOpen {
+            Self.pendingOpen = nil
+            Self.presentMainWindow(orOpen: open)
+        }
+    }
 
     @objc private func windowsChanged(_ notification: Notification) {
         sync(closing: nil)
@@ -63,6 +103,12 @@ final class DockIconController: NSObject, NSApplicationDelegate {
         app.windows.contains { window in
             window !== closing && isAppWindow(window) && (window.isVisible || window.isMiniaturized)
         }
+    }
+
+    /// SwiftUI names the windows of the "main" group "main-AppWindow-1", "-2" and so on. If
+    /// that ever changes, `showMainWindow` falls back to opening a new window.
+    private static func isMainWindow(_ window: NSWindow) -> Bool {
+        isAppWindow(window) && (window.identifier?.rawValue.hasPrefix("main-") ?? false)
     }
 
     /// The menu bar item and its drop-down receipt are windows too, but untitled ones.

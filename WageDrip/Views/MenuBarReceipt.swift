@@ -15,8 +15,8 @@ final class MenuBarTicker {
     @ObservationIgnored private weak var store: SettingsStore?
     /// The menu bar item runs for weeks without a window ever becoming active, so the daily
     /// exchange rate, holiday data and the week of scheduled milestone alerts are renewed from
-    /// here as well.
-    @ObservationIgnored private var lastUpkeep = Date()
+    /// here as well. The first tick does it too: launching the app opens no window that would.
+    @ObservationIgnored private var lastUpkeep = Date.distantPast
     private static let upkeepInterval: TimeInterval = 3600
 
     func start(store: SettingsStore) {
@@ -75,9 +75,8 @@ struct MenuBarLabel: View {
 
     var body: some View {
         title
-            .onReceive(NotificationCenter.default.publisher(for: DockIconController.openMainWindow)) { _ in
-                openWindow(id: "main")
-                NSApplication.shared.activate(ignoringOtherApps: true)
+            .onReceive(NotificationCenter.default.publisher(for: DockIconController.showMainWindowRequest)) { _ in
+                DockIconController.showMainWindow { openWindow(id: "main") }
             }
     }
 
@@ -109,8 +108,7 @@ struct MenuBarReceipt: View {
             DashedDivider()
             HStack {
                 Button("打开窝囊费") {
-                    openWindow(id: "main")
-                    NSApplication.shared.activate(ignoringOtherApps: true)
+                    DockIconController.showMainWindow { openWindow(id: "main") }
                 }
                 Spacer()
                 Button("退出") { NSApplication.shared.terminate(nil) }
