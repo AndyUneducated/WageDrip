@@ -1605,6 +1605,36 @@
           }
         }
       }
+    },
+    "登录时启动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at login"
+          }
+        }
+      }
+    },
+    "登录后窝囊费会自动出现在菜单栏，不打开窗口。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After you log in, WageDrip appears in the menu bar without opening a window."
+          }
+        }
+      }
+    },
+    "无法更改。请在“系统设置 › 通用 › 登录项”里调整。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not change this. Adjust it under System Settings › General › Login Items."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -89,6 +89,14 @@ struct SettingsView: View {
                     NavigationLink("里程碑") { MilestonesEditor() }
                 }
 
+                #if os(macOS)
+                Section {
+                    LaunchAtLoginToggle()
+                } footer: {
+                    Text("登录后窝囊费会自动出现在菜单栏，不打开窗口。")
+                }
+                #endif
+
                 #if os(iOS)
                 Section {
                     Toggle("上班时自动显示", isOn: $store.settings.autoStartLiveActivity)
@@ -194,3 +202,35 @@ private struct CurrencySection: View {
         }
     }
 }
+
+#if os(macOS)
+import ServiceManagement
+
+/// The system keeps the login item, not the app's settings: it can also be switched off under
+/// System Settings › General › Login Items, so the toggle always shows the system's answer.
+private struct LaunchAtLoginToggle: View {
+    @State private var enabled = SMAppService.mainApp.status == .enabled
+    @State private var failed = false
+
+    var body: some View {
+        Toggle("登录时启动", isOn: Binding(get: { enabled }, set: { on in
+            do {
+                if on {
+                    try SMAppService.mainApp.register()
+                } else {
+                    try SMAppService.mainApp.unregister()
+                }
+                failed = false
+            } catch {
+                failed = true
+            }
+            enabled = SMAppService.mainApp.status == .enabled
+        }))
+        .onAppear { enabled = SMAppService.mainApp.status == .enabled }
+        if failed {
+            Text("无法更改。请在“系统设置 › 通用 › 登录项”里调整。")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+}
+#endif

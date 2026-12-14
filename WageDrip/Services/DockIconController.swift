@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import SwiftUI
 
 /// Keeps the app out of the Dock while it lives only in the menu bar, and puts it back for as
 /// long as one of its windows (the receipt or Settings) is open.
@@ -105,15 +106,34 @@ final class DockIconController: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// SwiftUI names the windows of the "main" group "main-AppWindow-1", "-2" and so on. If
-    /// that ever changes, `showMainWindow` falls back to opening a new window.
+    /// The receipt windows, as reported by `MainWindowMarker`. Held weakly; a closed window may
+    /// linger here, which is why callers also check that it is on screen or minimized.
+    private static let mainWindows = NSHashTable<NSWindow>.weakObjects()
+
+    static func registerMainWindow(_ window: NSWindow) {
+        mainWindows.add(window)
+    }
+
     private static func isMainWindow(_ window: NSWindow) -> Bool {
-        isAppWindow(window) && (window.identifier?.rawValue.hasPrefix("main-") ?? false)
+        mainWindows.contains(window)
     }
 
     /// The menu bar item and its drop-down receipt are windows too, but untitled ones.
     private static func isAppWindow(_ window: NSWindow) -> Bool {
         !(window is NSPanel) && window.styleMask.contains(.titled)
+    }
+}
+/// Placed behind the receipt so `DockIconController` knows which window is the main one and
+/// can bring it forward instead of opening a second.
+struct MainWindowMarker: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { MarkerView() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+
+    private final class MarkerView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { DockIconController.registerMainWindow(window) }
+        }
     }
 }
 #endif

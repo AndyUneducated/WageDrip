@@ -85,6 +85,13 @@ private struct RootView: View {
     @Environment(SettingsStore.self) private var store
 
     var body: some View {
+        content
+            #if os(macOS)
+            .background(MainWindowMarker())
+            #endif
+    }
+
+    @ViewBuilder private var content: some View {
         if store.settings.onboardingDone {
             ReceiptView()
         } else {
