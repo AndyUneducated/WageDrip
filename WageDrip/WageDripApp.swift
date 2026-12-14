@@ -26,6 +26,9 @@ struct WageDripApp: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor(DockIconController.self) private var dockIcon
+    #endif
 
     var body: some Scene {
         WindowGroup(id: "main") {
@@ -48,6 +51,10 @@ struct WageDripApp: App {
         }
         #if os(macOS)
         .defaultSize(width: 460, height: 720)
+        // On the Mac the app lives in the menu bar: launching it opens no window (and so shows
+        // no Dock icon) unless onboarding still has to be done.
+        .defaultLaunchBehavior(store.settings.onboardingDone ? .suppressed : .presented)
+        .restorationBehavior(.disabled)
         #endif
         #if os(iOS)
         .backgroundTask(.appRefresh(LiveActivityController.refreshID)) {

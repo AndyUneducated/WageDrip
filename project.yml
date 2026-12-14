@@ -58,6 +58,9 @@ targets:
           - fetch
           - processing
         LSApplicationCategoryType: public.app-category.finance
+        # Mac only (iOS ignores it): launch without a Dock icon. DockIconController shows the
+        # icon while a window is open.
+        LSUIElement: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.andyuneducated.wagedrip

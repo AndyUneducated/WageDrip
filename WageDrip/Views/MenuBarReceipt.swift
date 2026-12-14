@@ -71,8 +71,17 @@ final class MenuBarTicker {
 /// the receipt's headline; the mini receipt below names the currency.
 struct MenuBarLabel: View {
     let ticker: MenuBarTicker
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        title
+            .onReceive(NotificationCenter.default.publisher(for: DockIconController.openMainWindow)) { _ in
+                openWindow(id: "main")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+            }
+    }
+
+    @ViewBuilder private var title: some View {
         if let image = ticker.image {
             Image(nsImage: image)
                 .accessibilityLabel(Text(verbatim: ticker.title))

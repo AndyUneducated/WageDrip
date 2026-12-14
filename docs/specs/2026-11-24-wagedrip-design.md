@@ -242,6 +242,8 @@ Which periods are shown (today / this month / this year) is determined by one gl
 | Live Activity: Dynamic Island | Same as above | Compact: drop icon and today's amount; expanded: same as the Lock Screen card |
 | Live Activity: watch Smart Stack and CarPlay | Same as above | Drop icon, today's amount, countdown (or as-of time) |
 
+On the Mac the app is a menu bar app first: it launches without a window and without a Dock icon (except for onboarding). The Dock icon and the app's menus appear only while the main window or Settings is open, and go away when the last one closes. Launching the app again opens the main window. (Added 2026-12-13 at the owner's request; until 0.2.4 the Dock icon was always shown and launching opened the main window.)
+
 ### 10.1 Widget timeline
 
 One entry per minute during working hours; outside working hours the amount does not change, so only a few entries are needed. Each reload covers up to the next natural breakpoint (end of work, midnight). The system has a budget for the number of reloads; the exact number of entries and the reload strategy are left for the implementer to tune on a real device.
