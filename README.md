@@ -34,6 +34,7 @@
 
 ## Contents
 
+- [Download](#download)
 - [What it does](#what-it-does)
 - [Using the app](#using-the-app)
 - [How the numbers are calculated](#how-the-numbers-are-calculated)
@@ -43,6 +44,20 @@
 - [Project layout](#project-layout)
 - [Known limits](#known-limits)
 - [Data sources](#data-sources)
+
+## Download
+
+Only the Mac app has a download. There is no prebuilt iPhone, iPad or Apple Watch app; build those from source as described in [Build and run](#build-and-run).
+
+1. Download `WageDrip-<version>.zip` from the [latest release](https://github.com/AndyUneducated/WageDrip/releases/latest) and unzip it. It runs on Apple silicon Macs with macOS 27 or later.
+2. Move `WageDrip.app` to `/Applications`.
+3. The app is signed ad hoc and not notarized by Apple, so macOS blocks the first launch. Open it once, then go to **System Settings › Privacy & Security** and click **Open Anyway**. Or clear the download quarantine in Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/WageDrip.app
+```
+
+The download has been launched on the Mac it was built on, not yet on a second Mac. Its desktop widgets have not been checked: an ad-hoc signed build has no provisioning profile for the App Group the app and its widgets share, so the widgets may not see the app's data. Building from source with your own team avoids that.
 
 ## What it does
 
@@ -344,6 +359,14 @@ open WageDrip.xcodeproj
 swift test --package-path Packages/WageDripCore
 ```
 
+### Mac release archive
+
+```bash
+scripts/release-mac.sh
+```
+
+This writes `dist/WageDrip-<version>.zip` and its SHA-256 file, the archive attached to each release. The version is `MARKETING_VERSION` in `project.yml`. The build is signed ad hoc, with no team ID or provisioning profile.
+
 ### Diagnostics
 
 Tap the Version row in Settings five times to reveal a Diagnostics page. It logs every widget reload and every Live Activity start, update and end, with median intervals.
@@ -360,6 +383,7 @@ Tap the Version row in Settings five times to reveal a Diagnostics page. It logs
 | `project.yml` | XcodeGen project definition |
 | `docs/specs` | Design spec, including on-device measurements |
 | `docs/plans` | Implementation plan |
+| `scripts/release-mac.sh` | Builds the downloadable Mac archive |
 | `tools/make-icon.swift` | Script that draws the app icon in its default, dark and tinted colorways |
 
 ## Known limits
